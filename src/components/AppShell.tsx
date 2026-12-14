@@ -16,6 +16,7 @@ import {
   type Story,
   type Quiz,
 } from "@/data/stories";
+import { LOCAL_STORY_TRANSLATIONS } from "@/data/translations";
 
 type ProgressMap = Record<string, { page: number; totalPages: number; ts: number }>;
 
@@ -49,6 +50,12 @@ Object.assign(UI_TRANSLATIONS.nl, { "Choose Your Age": "Kies je leeftijd", "Brow
 Object.assign(UI_TRANSLATIONS.fr, { "Catalog translation needs the Translator key in the local environment file.": "La traduction nécessite la clé Translator dans le fichier d’environnement local.", "Story translation is not configured yet.": "La traduction des histoires n’est pas encore configurée." });
 Object.assign(UI_TRANSLATIONS.hi, { "Catalog translation needs the Translator key in the local environment file.": "अनुवाद के लिए स्थानीय environment फ़ाइल में Translator key जोड़ें।", "Story translation is not configured yet.": "कहानियों का अनुवाद अभी सेट नहीं है।" });
 Object.assign(UI_TRANSLATIONS.nl, { "Catalog translation needs the Translator key in the local environment file.": "Voor vertaling moet de Translator-sleutel in het lokale omgevingsbestand staan.", "Story translation is not configured yet.": "Verhaalvertaling is nog niet ingesteld." });
+Object.assign(UI_TRANSLATIONS.fr, { "Translation unavailable. Ask a grown-up to check the Translator setup. This story is in English.": "Traduction indisponible. Demande à un adulte de vérifier le réglage Translator. Cette histoire est en anglais." });
+Object.assign(UI_TRANSLATIONS.hi, { "Translation unavailable. Ask a grown-up to check the Translator setup. This story is in English.": "अनुवाद उपलब्ध नहीं है। किसी बड़े से Translator सेटिंग जाँचने को कहें। यह कहानी अंग्रेज़ी में है।" });
+Object.assign(UI_TRANSLATIONS.nl, { "Translation unavailable. Ask a grown-up to check the Translator setup. This story is in English.": "Vertaling niet beschikbaar. Vraag een volwassene de Translator-instelling te controleren. Dit verhaal is Engels." });
+Object.assign(UI_TRANSLATIONS.fr, { "Some story titles stay in English until Translator is set up.": "Certains titres restent en anglais tant que Translator n’est pas configuré." });
+Object.assign(UI_TRANSLATIONS.hi, { "Some story titles stay in English until Translator is set up.": "Translator सेट होने तक कुछ कहानियों के नाम अंग्रेज़ी में रहेंगे।" });
+Object.assign(UI_TRANSLATIONS.nl, { "Some story titles stay in English until Translator is set up.": "Sommige titels blijven Engels totdat Translator is ingesteld." });
 
 const HEART_ICON = (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
@@ -221,6 +228,7 @@ export default function AppShell({
   const [translatedCatalog, setTranslatedCatalog] = useState<Record<string, Record<string, { title: string; blurb: string }>>>({});
   const [translationLoading, setTranslationLoading] = useState(false);
   const [translationError, setTranslationError] = useState("");
+  const [catalogTranslationError, setCatalogTranslationError] = useState(false);
   const [storyFinishedId, setStoryFinishedId] = useState<string | null>(null);
   const [quizSelected, setQuizSelected] = useState<number | null>(null);
   const audioStoryRef = useRef<string | null>(null);
@@ -278,11 +286,12 @@ export default function AppShell({
         }
         if (!cancelled) {
           setTranslatedCatalog((previous) => ({ ...previous, [language]: translated }));
+          setCatalogTranslationError(false);
           setTranslationError("");
           try { localStorage.setItem(cacheKey, JSON.stringify(translated)); } catch {}
         }
       } catch {
-        if (!cancelled) setTranslationError("Catalog translation needs the Translator key in the local environment file.");
+        if (!cancelled) setCatalogTranslationError(true);
       }
     }
     translateCatalog();
@@ -405,6 +414,17 @@ export default function AppShell({
     if (translationRequestsRef.current.has(requestKey)) return;
     const story = stories.find((item) => item.id === currentStoryId);
     if (!story) return;
+    const localTranslation = LOCAL_STORY_TRANSLATIONS[language]?.[currentStoryId];
+    if (localTranslation) {
+      setTranslatedStories((previous) => ({
+        ...previous,
+        [language]: { ...previous[language], [currentStoryId]: localTranslation },
+      }));
+      setTranslationError("");
+      setTranslationLoading(false);
+      try { localStorage.setItem(`sg_story_${language}_${currentStoryId}`, JSON.stringify(localTranslation)); } catch {}
+      return;
+    }
     const cacheKey = `sg_story_${language}_${currentStoryId}`;
     try {
       const saved = localStorage.getItem(cacheKey);
@@ -624,14 +644,17 @@ export default function AppShell({
   );
 
   const sourceStory = currentStoryId ? stories.find((s) => s.id === currentStoryId) ?? null : null;
-  const currentStory = sourceStory ? { ...sourceStory, ...(translatedStories[language]?.[sourceStory.id] ?? {}) } : null;
+  const currentStory = sourceStory ? {
+    ...sourceStory,
+    ...(translatedStories[language]?.[sourceStory.id] ?? LOCAL_STORY_TRANSLATIONS[language]?.[sourceStory.id] ?? {}),
+  } : null;
 
   // ---------- small components ----------
   function BookCard({ story, showProgress }: { story: Story; showProgress?: boolean }) {
     const cat = CAT_MAP[story.category];
     const isFav = favorites.has(story.id);
     const prog = progress[story.id];
-    const translated = translatedCatalog[language]?.[story.id];
+    const translated = translatedCatalog[language]?.[story.id] || LOCAL_STORY_TRANSLATIONS[language]?.[story.id];
     return (
       <div
         className="book"
@@ -738,6 +761,7 @@ export default function AppShell({
           <button className={`nav-btn ${view === "parent" ? "active" : ""}`} onClick={() => setView("parent")}>{t("Parents")}</button>
           <button className="nav-btn" onClick={() => signOut({ callbackUrl: "/login" })}>{t("Log Out")}</button>
         </nav>
+        {catalogTranslationError && language !== "en" && <div className="translation-status translation-error" role="status">{t("Some story titles stay in English until Translator is set up.")}</div>}
         {translationError && language !== "en" && <div className="translation-status translation-error" role="status">{t(translationError)}</div>}
       </header>
     );
@@ -902,6 +926,7 @@ export default function AppShell({
         <div className="detail-wrap">
           <button className="back-btn" onClick={() => setView("library")}>{BACK_ARROW} {t("Back to browsing")}</button>
           {translationLoading && <p className="translation-status" role="status">{t("Preparing this story in your chosen language…")}</p>}
+          {translationError && language !== "en" && <p className="translation-status translation-error" role="alert">{t("Translation unavailable. Ask a grown-up to check the Translator setup. This story is in English.")}</p>}
           <div className="detail-cover" style={{ background: `linear-gradient(155deg, ${s.accent}, color-mix(in srgb, ${s.accent} 45%, #140b28))` }}>
             <span dangerouslySetInnerHTML={{ __html: renderArt(s) }} />
             <span className="cover-badge">{cat.emoji}</span>
@@ -950,6 +975,7 @@ export default function AppShell({
       <section>
         <div className="reader-wrap">
           {translationLoading && <p className="translation-status" role="status">{t("Preparing this story in your chosen language…")}</p>}
+          {translationError && language !== "en" && <p className="translation-status translation-error" role="alert">{t("Translation unavailable. Ask a grown-up to check the Translator setup. This story is in English.")}</p>}
           <div className="reader-topbar">
             <button className="back-btn" style={{ margin: 0 }} onClick={() => setView("detail")}>{BACK_ARROW} {s.title}</button>
             <div className="font-controls">
@@ -1021,6 +1047,7 @@ export default function AppShell({
         <div className="audio-wrap">
           <button className="back-btn" style={{ justifyContent: "center" }} onClick={() => { stopAudio(); setView("detail"); }}>{BACK_ARROW} Back</button>
           {translationLoading && <p className="translation-status" role="status">{t("Preparing this story in your chosen language…")}</p>}
+          {translationError && language !== "en" && <p className="translation-status translation-error" role="alert">{t("Translation unavailable. Ask a grown-up to check the Translator setup. This story is in English.")}</p>}
           <div className="audio-cover" style={{ background: `linear-gradient(155deg, ${s.accent}, color-mix(in srgb, ${s.accent} 45%, #140b28))` }}>
             <span dangerouslySetInnerHTML={{ __html: renderArt(s) }} />
             <span className="cover-badge">{cat.emoji}</span>
