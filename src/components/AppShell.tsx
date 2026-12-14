@@ -14,6 +14,7 @@ import {
   renderArt,
   QUIZZES,
   type Story,
+  type Quiz,
 } from "@/data/stories";
 
 type ProgressMap = Record<string, { page: number; totalPages: number; ts: number }>;
@@ -34,6 +35,20 @@ type LibFilter = {
 
 const DEFAULT_LIB: LibFilter = { age: "all", category: "all", character: "all", sort: "recommended", favOnly: false, query: "" };
 const PAGE_SIZE_BY_AGE: Record<string, number> = { "4-5": 1, "6-7": 2, "8-9": 3, "10-11": 4, "12-13": 5 };
+const UI_TRANSLATIONS: Record<string, Record<string, string>> = {
+  fr: { Language: "Langue", Home: "Accueil", Ages: "Âges", Categories: "Catégories", Library: "Bibliothèque", Characters: "Personnages", Games: "Jeux", Favorites: "Favoris", Parents: "Parents", "Log Out": "Déconnexion", "Read a Story": "Lire une histoire", "Listen to a Story": "Écouter une histoire", "Pick for Me": "Choisis pour moi", "Start Reading": "Commencer à lire", "Browse Categories": "Explorer les catégories", "Choose Your Age": "Choisis ton âge", "Featured Books": "Livres à découvrir", "Most Loved Stories": "Histoires préférées", "New on Story Galaxy": "Nouveau dans Story Galaxy", "Read Now": "Lire maintenant", Listen: "Écouter", "Back to browsing": "Retour aux histoires", "Previous": "Précédent", "Finish Story 🎉": "Terminer l’histoire 🎉", "Try this voice": "Écouter cette voix", "Just starting": "Je commence", "Building skills": "Je progresse", "Ready for a challenge": "Prêt pour un défi", "Mild spooky": "Un peu effrayant" },
+  hi: { Language: "भाषा", Home: "होम", Ages: "उम्र", Categories: "श्रेणियाँ", Library: "कहानी संग्रह", Characters: "पात्र", Games: "खेल", Favorites: "पसंदीदा", Parents: "माता-पिता", "Log Out": "लॉग आउट", "Read a Story": "कहानी पढ़ें", "Listen to a Story": "कहानी सुनें", "Pick for Me": "मेरे लिए चुनें", "Start Reading": "पढ़ना शुरू करें", "Browse Categories": "श्रेणियाँ देखें", "Choose Your Age": "अपनी उम्र चुनें", "Featured Books": "खास कहानियाँ", "Most Loved Stories": "सबसे पसंदीदा कहानियाँ", "New on Story Galaxy": "स्टोरी गैलेक्सी में नई कहानियाँ", "Read Now": "अभी पढ़ें", Listen: "सुनें", "Back to browsing": "कहानियों पर वापस जाएँ", Previous: "पिछला", "Finish Story 🎉": "कहानी पूरी करें 🎉", "Try this voice": "आवाज़ सुनें", "Just starting": "अभी शुरुआत", "Building skills": "सीख रहे हैं", "Ready for a challenge": "चुनौती के लिए तैयार", "Mild spooky": "थोड़ी डरावनी" },
+  nl: { Language: "Taal", Home: "Start", Ages: "Leeftijden", Categories: "Categorieën", Library: "Bibliotheek", Characters: "Personages", Games: "Spelletjes", Favorites: "Favorieten", Parents: "Ouders", "Log Out": "Uitloggen", "Read a Story": "Lees een verhaal", "Listen to a Story": "Luister naar een verhaal", "Pick for Me": "Kies voor mij", "Start Reading": "Begin met lezen", "Browse Categories": "Bekijk categorieën", "Choose Your Age": "Kies je leeftijd", "Featured Books": "Uitgelichte verhalen", "Most Loved Stories": "Populairste verhalen", "New on Story Galaxy": "Nieuw in Story Galaxy", "Read Now": "Nu lezen", Listen: "Luisteren", "Back to browsing": "Terug naar verhalen", Previous: "Vorige", "Finish Story 🎉": "Verhaal afronden 🎉", "Try this voice": "Deze stem beluisteren", "Just starting": "Ik begin net", "Building skills": "Ik oefen verder", "Ready for a challenge": "Klaar voor een uitdaging", "Mild spooky": "Een beetje spannend" },
+};
+Object.assign(UI_TRANSLATIONS.fr, { "Welcome": "Bienvenue", "Welcome back": "Bon retour", "A digital library of classic, curated stories for children ages 4–13 — ready to read or listen to, one shelf at a time.": "Une bibliothèque numérique d’histoires choisies pour les enfants de 4 à 13 ans, à lire ou à écouter.", "Continue Your Adventure": "Continue ton aventure", "Every reader gets the right shelf": "Une étagère pour chaque lecteur", "Your six story worlds": "Six univers à explorer", "Featured Books": "Histoires à découvrir", "See all →": "Tout voir →", "Classic Tale": "Conte classique", Original: "Original", "Read-aloud settings": "Réglages de lecture audio", "Listening settings": "Réglages d’écoute", "Daily time limit": "Limite de lecture quotidienne", "Quick Quiz": "Petit quiz", "Page": "Page", "of": "sur", "Mild spooky": "Un peu effrayant" });
+Object.assign(UI_TRANSLATIONS.hi, { "Welcome": "स्वागत है", "Welcome back": "वापसी पर स्वागत है", "A digital library of classic, curated stories for children ages 4–13 — ready to read or listen to, one shelf at a time.": "4 से 13 साल के बच्चों के लिए चुनी हुई कहानियों की डिजिटल लाइब्रेरी। पढ़ें या सुनें।", "Continue Your Adventure": "अपनी कहानी आगे पढ़ें", "Every reader gets the right shelf": "हर पाठक के लिए सही कहानियाँ", "Your six story worlds": "कहानियों की छह दुनिया", "See all →": "सभी देखें →", "Classic Tale": "पुरानी कहानी", Original: "नई कहानी", "Daily time limit": "रोज़ पढ़ने का समय", "Quick Quiz": "छोटी प्रश्नोत्तरी", Page: "पृष्ठ", of: "में से", "Mild spooky": "थोड़ी डरावनी" });
+Object.assign(UI_TRANSLATIONS.nl, { "Welcome": "Welkom", "Welcome back": "Welkom terug", "A digital library of classic, curated stories for children ages 4–13 — ready to read or listen to, one shelf at a time.": "Een digitale bibliotheek met gekozen verhalen voor kinderen van 4 tot 13 jaar. Lees of luister.", "Continue Your Adventure": "Ga verder met je avontuur", "Every reader gets the right shelf": "Een passende plank voor elke lezer", "Your six story worlds": "Zes verhaalwerelden", "See all →": "Alles bekijken →", "Classic Tale": "Klassiek verhaal", Original: "Origineel", "Daily time limit": "Dagelijkse leestijd", "Quick Quiz": "Korte quiz", Page: "Pagina", of: "van", "Mild spooky": "Een beetje spannend" });
+Object.assign(UI_TRANSLATIONS.fr, { "Choose Your Age": "Choisis ton âge", "Browse Categories": "Explorer les catégories", "Featured Books": "Histoires à découvrir", "Most Loved Stories": "Histoires préférées", "New on Story Galaxy": "Nouveau dans Story Galaxy", "Bedtime": "Pour dormir", Adventure: "Aventure", Magical: "Magique", Scary: "Effrayant", Mystery: "Mystère", "Fairy Tales": "Contes de fées", "4–5 years": "4–5 ans", "6–7 years": "6–7 ans", "8–9 years": "8–9 ans", "10–11 years": "10–11 ans", "12–13 years": "12–13 ans", "Calm, gentle": "Calme et doux", "Exciting exploration": "Exploration passionnante", "Fantasy & imagination": "Fantaisie et imagination", "Mild spooky stories": "Histoires un peu effrayantes", "Puzzles & investigation": "Énigmes et enquêtes", "Classic & fantasy": "Classique et imaginaire", "The Library": "La bibliothèque", "Search by title, character, or category…": "Chercher par titre, personnage ou catégorie…", "All ages": "Tous les âges", "All categories": "Toutes les catégories", Recommended: "Conseillé", Popular: "Populaires", New: "Nouveautés", "Quickest read": "Lecture la plus courte", "Favorites only": "Favoris uniquement", "Finish & Quiz 🎉": "Terminer et jouer 🎉", "Next →": "Suivant →", "Listen along, sentence by sentence": "Écoute phrase par phrase", "reading level": "niveau de lecture", "read time": "temps de lecture", rating: "note", features: "personnages", Voice: "Voix", Speed: "Vitesse", "Default voice": "Voix par défaut", Slow: "Lent", Gentle: "Doux", Normal: "Normal", Quick: "Rapide", "Preparing this story in your chosen language…": "Préparation de l’histoire dans la langue choisie…", "No voice for this language is installed on this device.": "Aucune voix dans cette langue n’est installée sur cet appareil.", "Read-aloud isn't supported in this browser — try Read Now instead.": "La lecture audio n’est pas disponible dans ce navigateur. Essaie la lecture à l’écran.", "Animal Friends": "Amis animaux", "Witches & Wizards": "Sorciers et magiciennes", "Sea & Sailors": "Mer et marins", "Kings & Queens": "Rois et reines", "Everyday Heroes": "Héros du quotidien" });
+Object.assign(UI_TRANSLATIONS.hi, { "Choose Your Age": "अपनी उम्र चुनें", "Browse Categories": "श्रेणियाँ देखें", "Most Loved Stories": "सबसे पसंदीदा कहानियाँ", "Bedtime": "सोने से पहले", Adventure: "रोमांच", Magical: "जादुई", Scary: "डरावनी", Mystery: "रहस्य", "Fairy Tales": "परियों की कहानियाँ", "4–5 years": "4–5 साल", "6–7 years": "6–7 साल", "8–9 years": "8–9 साल", "10–11 years": "10–11 साल", "12–13 years": "12–13 साल", "Calm, gentle": "शांत और प्यारी", "Exciting exploration": "रोमांचक खोज", "Fantasy & imagination": "कल्पना और जादू", "Mild spooky stories": "थोड़ी डरावनी कहानियाँ", "Puzzles & investigation": "पहेलियाँ और जाँच", "Classic & fantasy": "क्लासिक और कल्पना", "The Library": "कहानी संग्रह", "Search by title, character, or category…": "शीर्षक, पात्र या श्रेणी खोजें…", "All ages": "सभी उम्र", "All categories": "सभी श्रेणियाँ", Recommended: "सुझाई गई", Popular: "लोकप्रिय", New: "नई", "Quickest read": "सबसे छोटी कहानी", "Favorites only": "केवल पसंदीदा", "Finish & Quiz 🎉": "कहानी पूरी करें और प्रश्नोत्तरी खेलें 🎉", "Next →": "अगला →", "Listen along, sentence by sentence": "वाक्य-दर-वाक्य सुनें", "reading level": "पढ़ने का स्तर", "read time": "पढ़ने का समय", rating: "रेटिंग", features: "कहानी में", Voice: "आवाज़", Speed: "गति", "Default voice": "डिफ़ॉल्ट आवाज़", Slow: "धीमी", Gentle: "धीमी", Normal: "सामान्य", Quick: "तेज़", "Preparing this story in your chosen language…": "आपकी चुनी भाषा में कहानी तैयार हो रही है…", "No voice for this language is installed on this device.": "इस डिवाइस में इस भाषा की आवाज़ इंस्टॉल नहीं है।", "Read-aloud isn't supported in this browser — try Read Now instead.": "इस ब्राउज़र में कहानी सुनने की सुविधा नहीं है। स्क्रीन पर पढ़ने की कोशिश करें।", "Animal Friends": "जानवर दोस्त", "Witches & Wizards": "जादूगर और जादूगरनियाँ", "Sea & Sailors": "समुद्र और नाविक", "Kings & Queens": "राजा और रानी", "Everyday Heroes": "रोज़मर्रा के नायक" });
+Object.assign(UI_TRANSLATIONS.nl, { "Choose Your Age": "Kies je leeftijd", "Browse Categories": "Bekijk categorieën", "Most Loved Stories": "Populairste verhalen", Bedtime: "Voor het slapengaan", Adventure: "Avontuur", Magical: "Magisch", Scary: "Spannend", Mystery: "Mysterie", "Fairy Tales": "Sprookjes", "4–5 years": "4–5 jaar", "6–7 years": "6–7 jaar", "8–9 years": "8–9 jaar", "10–11 years": "10–11 jaar", "12–13 years": "12–13 jaar", "Calm, gentle": "Rustig en zacht", "Exciting exploration": "Spannende ontdekking", "Fantasy & imagination": "Fantasie en verbeelding", "Mild spooky stories": "Een beetje spannende verhalen", "Puzzles & investigation": "Puzzels en speurwerk", "Classic & fantasy": "Klassiek en fantasie", "The Library": "De bibliotheek", "Search by title, character, or category…": "Zoek op titel, personage of categorie…", "All ages": "Alle leeftijden", "All categories": "Alle categorieën", Recommended: "Aanbevolen", Popular: "Populair", New: "Nieuw", "Quickest read": "Kortste verhaal", "Favorites only": "Alleen favorieten", "Finish & Quiz 🎉": "Afronden en quiz 🎉", "Next →": "Volgende →", "Listen along, sentence by sentence": "Luister zin voor zin", "reading level": "leesniveau", "read time": "leestijd", rating: "beoordeling", features: "met", Voice: "Stem", Speed: "Snelheid", "Default voice": "Standaardstem", Slow: "Langzaam", Gentle: "Rustig", Normal: "Normaal", Quick: "Snel", "Preparing this story in your chosen language…": "Verhaal wordt klaargemaakt in de gekozen taal…", "No voice for this language is installed on this device.": "Er is geen stem voor deze taal op dit apparaat geïnstalleerd.", "Read-aloud isn't supported in this browser — try Read Now instead.": "Voorlezen wordt niet ondersteund in deze browser. Probeer de tekst te lezen.", "Animal Friends": "Dierenvrienden", "Witches & Wizards": "Heksen en tovenaars", "Sea & Sailors": "Zee en zeelieden", "Kings & Queens": "Koningen en koninginnen", "Everyday Heroes": "Alledaagse helden" });
+Object.assign(UI_TRANSLATIONS.fr, { "Catalog translation needs the Translator key in the local environment file.": "La traduction nécessite la clé Translator dans le fichier d’environnement local.", "Story translation is not configured yet.": "La traduction des histoires n’est pas encore configurée." });
+Object.assign(UI_TRANSLATIONS.hi, { "Catalog translation needs the Translator key in the local environment file.": "अनुवाद के लिए स्थानीय environment फ़ाइल में Translator key जोड़ें।", "Story translation is not configured yet.": "कहानियों का अनुवाद अभी सेट नहीं है।" });
+Object.assign(UI_TRANSLATIONS.nl, { "Catalog translation needs the Translator key in the local environment file.": "Voor vertaling moet de Translator-sleutel in het lokale omgevingsbestand staan.", "Story translation is not configured yet.": "Verhaalvertaling is nog niet ingesteld." });
 
 const HEART_ICON = (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
@@ -51,7 +66,7 @@ const PAUSE_SVG = <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v1
 
 function splitSentences(text: string): string[] {
   const clean = text.trim().replace(/\n\n+/g, " ");
-  return clean.match(/[^.!?]+[.!?]+(\s|$)/g)?.map((s) => s.trim()) || [clean];
+  return clean.match(/[^.!?।]+[.!?।]+(\s|$)/g)?.map((s) => s.trim()) || [clean];
 }
 
 const SENTENCE_PAUSE_MS = 650;
@@ -70,10 +85,10 @@ function todayKey(): string {
   return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 }
 
-function pickDefaultVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | undefined {
+function pickDefaultVoice(voices: SpeechSynthesisVoice[], language = "en"): SpeechSynthesisVoice | undefined {
   if (!voices.length) return undefined;
-  const english = voices.filter((v) => v.lang?.toLowerCase().startsWith("en"));
-  const pool = english.length ? english : voices;
+  const matchingLanguage = voices.filter((v) => v.lang?.toLowerCase().startsWith(language));
+  const pool = matchingLanguage.length ? matchingLanguage : voices;
   return pool.find((voice) => voice.default) || pool.find((voice) => voice.localService) || pool[0];
 }
 
@@ -186,6 +201,7 @@ export default function AppShell({
   initialAllowScary: boolean;
   isNewUser: boolean;
 }) {
+  const t = (text: string) => UI_TRANSLATIONS[language]?.[text] || text;
   const [view, setViewRaw] = useState<View>("home");
   const [favorites, setFavorites] = useState<Set<string>>(new Set(initialFavorites));
   const [progress, setProgress] = useState<ProgressMap>(initialProgress);
@@ -200,6 +216,11 @@ export default function AppShell({
   const [availableVoices, setAvailableVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [selectedVoiceURI, setSelectedVoiceURI] = useState("");
   const [speechRate, setSpeechRate] = useState(0.9);
+  const [language, setLanguage] = useState("en");
+  const [translatedStories, setTranslatedStories] = useState<Record<string, Record<string, Partial<Story> & { quiz?: Quiz }>>>({});
+  const [translatedCatalog, setTranslatedCatalog] = useState<Record<string, Record<string, { title: string; blurb: string }>>>({});
+  const [translationLoading, setTranslationLoading] = useState(false);
+  const [translationError, setTranslationError] = useState("");
   const [storyFinishedId, setStoryFinishedId] = useState<string | null>(null);
   const [quizSelected, setQuizSelected] = useState<number | null>(null);
   const audioStoryRef = useRef<string | null>(null);
@@ -208,6 +229,7 @@ export default function AppShell({
   const audioTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const speakTokenRef = useRef(0);
   const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
+  const translationRequestsRef = useRef(new Set<string>());
   const [dailyLimit, setDailyLimitRaw] = useState<number | null>(null);
   const [minutesUsed, setMinutesUsed] = useState(0);
 
@@ -222,6 +244,61 @@ export default function AppShell({
     window.speechSynthesis.addEventListener("voiceschanged", loadVoices);
     return () => window.speechSynthesis.removeEventListener("voiceschanged", loadVoices);
   }, []);
+
+  useEffect(() => {
+    if (language === "en" || translatedCatalog[language]) return;
+    let cancelled = false;
+    setTranslationError("");
+    const cacheKey = `sg_catalog_${language}`;
+    try {
+      const saved = localStorage.getItem(cacheKey);
+      if (saved) {
+        setTranslatedCatalog((previous) => ({ ...previous, [language]: JSON.parse(saved) }));
+        return;
+      }
+    } catch {}
+    const texts = stories.flatMap((story) => [story.title, story.blurb]);
+    const translated: Record<string, { title: string; blurb: string }> = {};
+    async function translateCatalog() {
+      try {
+        for (let start = 0; start < texts.length; start += 100) {
+          const response = await fetch("/api/translate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ language, texts: texts.slice(start, start + 100) }),
+          });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || "Catalog translation is unavailable.");
+          const batch = result.translations as string[];
+          for (let offset = 0; offset < batch.length; offset++) {
+            const storyIndex = Math.floor((start + offset) / 2);
+            const field = (start + offset) % 2 === 0 ? "title" : "blurb";
+            translated[stories[storyIndex].id] = { ...translated[stories[storyIndex].id], [field]: batch[offset] } as { title: string; blurb: string };
+          }
+        }
+        if (!cancelled) {
+          setTranslatedCatalog((previous) => ({ ...previous, [language]: translated }));
+          setTranslationError("");
+          try { localStorage.setItem(cacheKey, JSON.stringify(translated)); } catch {}
+        }
+      } catch {
+        if (!cancelled) setTranslationError("Catalog translation needs the Translator key in the local environment file.");
+      }
+    }
+    translateCatalog();
+    return () => { cancelled = true; };
+  }, [language, translatedCatalog]);
+
+  useEffect(() => {
+    try {
+      const savedLanguage = localStorage.getItem("sg_language");
+      if (savedLanguage && ["en", "fr", "hi", "nl"].includes(savedLanguage)) setLanguage(savedLanguage);
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
 
   useEffect(() => {
     try {
@@ -244,7 +321,7 @@ export default function AppShell({
       });
     }, USAGE_TICK_MS);
     return () => clearInterval(interval);
-  }, [speechRate, selectedVoiceURI]);
+  }, []);
 
   function setDailyLimit(minutes: number | null) {
     setDailyLimitRaw(minutes);
@@ -317,11 +394,68 @@ export default function AppShell({
     setView("detail");
   }
 
+  useEffect(() => {
+    if (!currentStoryId || language === "en") {
+      setTranslationLoading(false);
+      setTranslationError("");
+      return;
+    }
+    if (translatedStories[language]?.[currentStoryId]) return;
+    const requestKey = `${language}:${currentStoryId}`;
+    if (translationRequestsRef.current.has(requestKey)) return;
+    const story = stories.find((item) => item.id === currentStoryId);
+    if (!story) return;
+    const cacheKey = `sg_story_${language}_${currentStoryId}`;
+    try {
+      const saved = localStorage.getItem(cacheKey);
+      if (saved) {
+        setTranslatedStories((previous) => ({ ...previous, [language]: { ...previous[language], [currentStoryId]: JSON.parse(saved) } }));
+        setTranslationLoading(false);
+        return;
+      }
+    } catch {}
+    translationRequestsRef.current.add(requestKey);
+    setTranslationLoading(true);
+    setTranslationError("");
+    fetch("/api/translate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ language, texts: [
+        story.title,
+        story.blurb,
+        story.text,
+        ...(QUIZZES[story.id] ? [QUIZZES[story.id].question, ...QUIZZES[story.id].options] : []),
+      ] }),
+    }).then(async (response) => {
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Translation is unavailable.");
+      const translations = result.translations as string[];
+      const [title, blurb, text] = translations;
+      const sourceQuiz = QUIZZES[story.id];
+      const quiz = sourceQuiz ? { ...sourceQuiz, question: translations[3], options: translations.slice(4) } : undefined;
+      setTranslatedStories((previous) => ({
+        ...previous,
+        [language]: { ...previous[language], [currentStoryId]: { title, blurb, text, quiz } },
+      }));
+      try { localStorage.setItem(cacheKey, JSON.stringify({ title, blurb, text, quiz })); } catch {}
+    }).catch((error: unknown) => {
+      setTranslationError(error instanceof Error ? error.message : "Translation is unavailable.");
+    }).finally(() => {
+      translationRequestsRef.current.delete(requestKey);
+      setTranslationLoading(false);
+    });
+    return () => { translationRequestsRef.current.delete(requestKey); };
+  }, [language, currentStoryId, translatedStories]);
+
   function previewVoice() {
     if (!("speechSynthesis" in window)) return;
     window.speechSynthesis.cancel();
-    const preview = new SpeechSynthesisUtterance("Hello! I am ready to read you a story. Let’s begin!");
-    configureUtterance(preview);
+    const previewText = language === "fr" ? "Bonjour ! Je suis prêt à te lire une histoire. C’est parti !"
+      : language === "hi" ? "नमस्ते! मैं तुम्हें कहानी सुनाने के लिए तैयार हूँ। चलो शुरू करें!"
+      : language === "nl" ? "Hallo! Ik ben klaar om je een verhaal voor te lezen. Daar gaan we!"
+      : "Hello! I am ready to read you a story. Let’s begin!";
+    const preview = new SpeechSynthesisUtterance(previewText);
+    configureUtterance(preview, language);
     window.speechSynthesis.speak(preview);
   }
 
@@ -349,10 +483,11 @@ export default function AppShell({
     setView("reader");
   }
 
-  function configureUtterance(utter: SpeechSynthesisUtterance) {
+  function configureUtterance(utter: SpeechSynthesisUtterance, speechLanguage = language) {
     utter.pitch = 1;
     utter.rate = speechRate;
-    const voice = voicesRef.current.find((item) => item.voiceURI === selectedVoiceURI) || pickDefaultVoice(voicesRef.current);
+    utter.lang = speechLanguage;
+    const voice = voicesRef.current.find((item) => item.voiceURI === selectedVoiceURI && item.lang?.toLowerCase().startsWith(speechLanguage)) || pickDefaultVoice(voicesRef.current, speechLanguage);
     if (voice) utter.voice = voice;
   }
 
@@ -371,7 +506,7 @@ export default function AppShell({
         return;
       }
       const utter = new SpeechSynthesisUtterance(sentences[i]);
-      configureUtterance(utter);
+      configureUtterance(utter, translatedStories[language]?.[story.id] ? language : "en");
       utter.onend = () => {
         if (token !== speakTokenRef.current) return;
         i += 1;
@@ -405,7 +540,7 @@ export default function AppShell({
     if (audioTimerRef.current) clearTimeout(audioTimerRef.current);
     const token = speakTokenRef.current;
     const utter = new SpeechSynthesisUtterance(sentences[audioIndexRef.current]);
-    configureUtterance(utter);
+    configureUtterance(utter, translatedStories[language]?.[story.id] ? language : "en");
     utter.onend = () => {
       if (!audioPlayingRef.current || token !== speakTokenRef.current) return;
       if (audioIndexRef.current < sentences.length - 1) {
@@ -421,7 +556,7 @@ export default function AppShell({
       }
     };
     window.speechSynthesis.speak(utter);
-  }, [speechRate, selectedVoiceURI]);
+  }, [speechRate, selectedVoiceURI, language, translatedStories]);
 
   function openAudio(id: string) {
     setCurrentStoryId(id);
@@ -488,13 +623,15 @@ export default function AppShell({
     [progress]
   );
 
-  const currentStory = currentStoryId ? stories.find((s) => s.id === currentStoryId) ?? null : null;
+  const sourceStory = currentStoryId ? stories.find((s) => s.id === currentStoryId) ?? null : null;
+  const currentStory = sourceStory ? { ...sourceStory, ...(translatedStories[language]?.[sourceStory.id] ?? {}) } : null;
 
   // ---------- small components ----------
   function BookCard({ story, showProgress }: { story: Story; showProgress?: boolean }) {
     const cat = CAT_MAP[story.category];
     const isFav = favorites.has(story.id);
     const prog = progress[story.id];
+    const translated = translatedCatalog[language]?.[story.id];
     return (
       <div
         className="book"
@@ -509,14 +646,14 @@ export default function AppShell({
         </div>
         <div className="book-tags">
           <span className={`pill-tag ${story.tag === "classic" ? "pill-classic" : "pill-original"}`}>
-            {story.tag === "classic" ? "Classic Tale" : "Original"}
+            {t(story.tag === "classic" ? "Classic Tale" : "Original")}
           </span>
-          <span className="pill-tag pill-age">{AGE_MAP[story.age].label}</span>
-          {story.category === "scary" && <span className="pill-tag pill-spooky">👻 Mild spooky</span>}
+          <span className="pill-tag pill-age">{t(AGE_MAP[story.age].label)}</span>
+          {story.category === "scary" && <span className="pill-tag pill-spooky">👻 {t("Mild spooky")}</span>}
         </div>
-        <div className="book-title">{story.title}</div>
-        <div className="book-blurb">{story.blurb}</div>
-        <div className="book-level">{story.difficulty === "Easy" ? "Just starting" : story.difficulty === "Growing" ? "Building skills" : "Ready for a challenge"}</div>
+        <div className="book-title">{translated?.title || story.title}</div>
+        <div className="book-blurb">{translated?.blurb || story.blurb}</div>
+        <div className="book-level">{t(story.difficulty === "Easy" ? "Just starting" : story.difficulty === "Growing" ? "Building skills" : "Ready for a challenge")}</div>
         <div className="book-meta">
           <span className="rating">{STAR_ICON} {story.rating}</span>
           <span>{story.minutes} min</span>
@@ -540,7 +677,7 @@ export default function AppShell({
     return (
       <div className="age-tile" style={{ ["--accent" as any]: band.color }} tabIndex={0} onClick={() => enterLibrary({ age: band.id })}>
         <span className="emoji">{band.emoji}</span>
-        <div className="label">{band.label}</div>
+        <div className="label">{t(band.label)}</div>
         <div className="count">{count} {count === 1 ? "story" : "stories"}</div>
       </div>
     );
@@ -554,8 +691,8 @@ export default function AppShell({
         onClick={() => enterLibrary({ category: cat.id })}
       >
         <span className="emoji">{cat.emoji}</span>
-        <div className="label">{cat.label}</div>
-        <div className="feel">{cat.feel}</div>
+        <div className="label">{t(cat.label)}</div>
+        <div className="feel">{t(cat.feel)}</div>
       </button>
     );
   }
@@ -574,19 +711,34 @@ export default function AppShell({
           Story Galaxy
         </button>
         <nav className="mainnav">
+          <label className="language-switch">🌐 {t("Language")}
+            <select aria-label="Choose language" value={language} onChange={(event) => {
+              const nextLanguage = event.target.value;
+              stopAudio();
+              setSelectedVoiceURI("");
+              setLanguage(nextLanguage);
+              try { localStorage.setItem("sg_language", nextLanguage); } catch {}
+            }}>
+              <option value="en">English</option>
+              <option value="fr">Français</option>
+              <option value="hi">हिन्दी</option>
+              <option value="nl">Nederlands</option>
+            </select>
+          </label>
           {items.map(([v, label]) => (
             <button
               key={v}
               className={`nav-btn ${view === v ? "active" : ""}`}
               onClick={() => (v === "library" ? enterLibrary({}) : setView(v))}
             >
-              {label}
+              {t(label)}
             </button>
           ))}
-          <button className={`nav-btn ${view === "library" && lib.favOnly ? "active" : ""}`} onClick={() => enterLibrary({ favOnly: true })}>&hearts; Favorites</button>
-          <button className={`nav-btn ${view === "parent" ? "active" : ""}`} onClick={() => setView("parent")}>Parents</button>
-          <button className="nav-btn" onClick={() => signOut({ callbackUrl: "/login" })}>Log Out</button>
+          <button className={`nav-btn ${view === "library" && lib.favOnly ? "active" : ""}`} onClick={() => enterLibrary({ favOnly: true })}>&hearts; {t("Favorites")}</button>
+          <button className={`nav-btn ${view === "parent" ? "active" : ""}`} onClick={() => setView("parent")}>{t("Parents")}</button>
+          <button className="nav-btn" onClick={() => signOut({ callbackUrl: "/login" })}>{t("Log Out")}</button>
         </nav>
+        {translationError && language !== "en" && <div className="translation-status translation-error" role="status">{t(translationError)}</div>}
       </header>
     );
   }
@@ -599,45 +751,45 @@ export default function AppShell({
           <div className="hero-card">
             <Mascot size={110} className="hero-mascot" />
             <p className="hero-eyebrow">Story Galaxy</p>
-            <h1>{isNewUser ? `Welcome, ${userName}` : `Welcome back, ${userName}`}</h1>
-            <p className="lede">A digital library of classic, curated stories for children ages 4&ndash;13 &mdash; ready to read or listen to, one shelf at a time.</p>
+            <h1>{t(isNewUser ? "Welcome" : "Welcome back")}, {userName}</h1>
+            <p className="lede">{t("A digital library of classic, curated stories for children ages 4–13 — ready to read or listen to, one shelf at a time.")}</p>
             <div className="hero-actions">
-              <button className="btn-gold" onClick={() => enterLibrary({})}>📖 Read a Story</button>
-              <button className="btn-ghost" onClick={() => pickStory(true)}>🔊 Listen to a Story</button>
-              <button className="btn-ghost" onClick={() => pickStory()}>🎲 Pick for Me</button>
+              <button className="btn-gold" onClick={() => enterLibrary({})}>📖 {t("Read a Story")}</button>
+              <button className="btn-ghost" onClick={() => pickStory(true)}>🔊 {t("Listen to a Story")}</button>
+              <button className="btn-ghost" onClick={() => pickStory()}>🎲 {t("Pick for Me")}</button>
             </div>
           </div>
         </div>
 
         {inProgress.length > 0 && (
           <div className="wrap">
-            <div className="section-head"><h2>Continue Your Adventure</h2></div>
+            <div className="section-head"><h2>{t("Continue Your Adventure")}</h2></div>
             <div className="strip">{inProgress.map((s) => <BookCard key={s.id} story={s} showProgress />)}</div>
           </div>
         )}
 
         <div className="wrap">
-          <div className="section-head"><h2>Choose Your Age</h2><span className="sub">Every reader gets the right shelf</span></div>
+          <div className="section-head"><h2>{t("Choose Your Age")}</h2><span className="sub">{t("Every reader gets the right shelf")}</span></div>
           <div className="age-grid">{AGE_BANDS.map((b) => <AgeTile key={b.id} band={b} />)}</div>
         </div>
 
         <div className="wrap tight">
-          <div className="section-head"><h2>Browse Categories</h2><span className="sub">Your six story worlds</span></div>
+          <div className="section-head"><h2>{t("Browse Categories")}</h2><span className="sub">{t("Your six story worlds")}</span></div>
           <div className="cat-grid">{CATEGORIES.filter((c) => allowScary || c.id !== "scary").map((c) => <CatTile key={c.id} cat={c} />)}</div>
         </div>
 
         <div className="wrap tight">
-          <div className="section-head"><h2>Featured Books</h2><button className="link-more" onClick={() => enterLibrary({})}>See all &rarr;</button></div>
+          <div className="section-head"><h2>{t("Featured Books")}</h2><button className="link-more" onClick={() => enterLibrary({})}>{t("See all →")}</button></div>
           <div className="book-grid">{visibleStories.filter((s) => s.popular).slice(0, 3).map((s) => <BookCard key={s.id} story={s} />)}</div>
         </div>
 
         <div className="wrap tight">
-          <div className="section-head"><h2>&#11088; Most Loved Stories</h2><button className="link-more" onClick={() => enterLibrary({ sort: "popular" })}>See all &rarr;</button></div>
+          <div className="section-head"><h2>⭐ {t("Most Loved Stories")}</h2><button className="link-more" onClick={() => enterLibrary({ sort: "popular" })}>{t("See all →")}</button></div>
           <div className="strip">{[...visibleStories].sort((a, b) => b.rating - a.rating).slice(0, 6).map((s) => <BookCard key={s.id} story={s} />)}</div>
         </div>
 
         <div className="wrap tight">
-          <div className="section-head"><h2>&#10024; New on Story Galaxy</h2><button className="link-more" onClick={() => enterLibrary({ sort: "new" })}>See all &rarr;</button></div>
+          <div className="section-head"><h2>✨ {t("New on Story Galaxy")}</h2><button className="link-more" onClick={() => enterLibrary({ sort: "new" })}>{t("See all →")}</button></div>
           <div className="strip">{visibleStories.filter((s) => s.isNew).map((s) => <BookCard key={s.id} story={s} />)}</div>
         </div>
       </section>
@@ -648,7 +800,7 @@ export default function AppShell({
     return (
       <section>
         <div className="wrap">
-          <div className="section-head"><h2>Choose Your Age</h2><span className="sub">We&apos;ll show stories sized just right</span></div>
+          <div className="section-head"><h2>{t("Choose Your Age")}</h2><span className="sub">{t("Every reader gets the right shelf")}</span></div>
           <div className="age-grid">{AGE_BANDS.map((b) => <AgeTile key={b.id} band={b} />)}</div>
         </div>
       </section>
@@ -659,7 +811,7 @@ export default function AppShell({
     return (
       <section>
         <div className="wrap">
-          <div className="section-head"><h2>Browse Categories</h2><span className="sub">Pick a mood, find a story</span></div>
+          <div className="section-head"><h2>{t("Browse Categories")}</h2><span className="sub">{t("Your six story worlds")}</span></div>
           <div className="cat-grid">{CATEGORIES.filter((c) => allowScary || c.id !== "scary").map((c) => <CatTile key={c.id} cat={c} />)}</div>
         </div>
       </section>
@@ -692,41 +844,41 @@ export default function AppShell({
     const titleParts: string[] = [];
     if (lib.title) titleParts.push(lib.title);
     else {
-      if (lib.age !== "all") titleParts.push(AGE_MAP[lib.age].label);
-      if (lib.category !== "all") titleParts.push(CAT_MAP[lib.category].label);
-      if (lib.character !== "all") titleParts.push(CHAR_MAP[lib.character].label);
-      if (lib.favOnly) titleParts.push("Favorites");
+      if (lib.age !== "all") titleParts.push(t(AGE_MAP[lib.age].label));
+      if (lib.category !== "all") titleParts.push(t(CAT_MAP[lib.category].label));
+      if (lib.character !== "all") titleParts.push(t(CHAR_MAP[lib.character].label));
+      if (lib.favOnly) titleParts.push(t("Favorites"));
     }
     return (
       <section>
         <div className="wrap">
           <div className="section-head">
-            <h2>{titleParts.length ? titleParts.join(" · ") : "The Library"}</h2>
+            <h2>{titleParts.length ? titleParts.join(" · ") : t("The Library")}</h2>
             <span className="sub">{lib.favOnly ? `${filteredLibrary.length} favorited` : `${filteredLibrary.length} of ${visibleStories.length} stories`}</span>
           </div>
           <div className="filters">
             <input
               className="search-input"
               type="text"
-              placeholder="Search by title, character, or category…"
+              placeholder={t("Search by title, character, or category…")}
               value={lib.query}
               onChange={(e) => setLib((p) => ({ ...p, query: e.target.value }))}
             />
             <select className="chip" value={lib.age} onChange={(e) => setLib((p) => ({ ...p, age: e.target.value }))}>
-              <option value="all">All ages</option>
-              {AGE_BANDS.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
+              <option value="all">{t("All ages")}</option>
+              {AGE_BANDS.map((b) => <option key={b.id} value={b.id}>{t(b.label)}</option>)}
             </select>
             <select className="chip" value={lib.category} onChange={(e) => setLib((p) => ({ ...p, category: e.target.value }))}>
-              <option value="all">All categories</option>
-              {CATEGORIES.filter((c) => allowScary || c.id !== "scary").map((c) => <option key={c.id} value={c.id}>{c.emoji} {c.label}</option>)}
+              <option value="all">{t("All categories")}</option>
+              {CATEGORIES.filter((c) => allowScary || c.id !== "scary").map((c) => <option key={c.id} value={c.id}>{c.emoji} {t(c.label)}</option>)}
             </select>
             <select className="chip" value={lib.sort} onChange={(e) => setLib((p) => ({ ...p, sort: e.target.value as LibFilter["sort"] }))}>
-              <option value="recommended">Recommended</option>
-              <option value="popular">Popular</option>
-              <option value="new">New</option>
-              <option value="quick">Quickest read</option>
+              <option value="recommended">{t("Recommended")}</option>
+              <option value="popular">{t("Popular")}</option>
+              <option value="new">{t("New")}</option>
+              <option value="quick">{t("Quickest read")}</option>
             </select>
-            <button className={`chip ${lib.favOnly ? "active" : ""}`} onClick={() => setLib((p) => ({ ...p, favOnly: !p.favOnly }))}>&hearts; Favorites only</button>
+            <button className={`chip ${lib.favOnly ? "active" : ""}`} onClick={() => setLib((p) => ({ ...p, favOnly: !p.favOnly }))}>&hearts; {t("Favorites only")}</button>
           </div>
           <div className="book-grid">{filteredLibrary.map((s) => <BookCard key={s.id} story={s} showProgress />)}</div>
           {filteredLibrary.length === 0 && (
@@ -748,7 +900,8 @@ export default function AppShell({
     return (
       <section>
         <div className="detail-wrap">
-          <button className="back-btn" onClick={() => setView("library")}>{BACK_ARROW} Back to browsing</button>
+          <button className="back-btn" onClick={() => setView("library")}>{BACK_ARROW} {t("Back to browsing")}</button>
+          {translationLoading && <p className="translation-status" role="status">{t("Preparing this story in your chosen language…")}</p>}
           <div className="detail-cover" style={{ background: `linear-gradient(155deg, ${s.accent}, color-mix(in srgb, ${s.accent} 45%, #140b28))` }}>
             <span dangerouslySetInnerHTML={{ __html: renderArt(s) }} />
             <span className="cover-badge">{cat.emoji}</span>
@@ -756,21 +909,21 @@ export default function AppShell({
           {storyFinishedId === s.id && <div className="finish-note" role="status">🎉 Story complete! Great reading, {userName}!</div>}
           <div className="detail-tags">
             <span className={`pill-tag ${s.tag === "classic" ? "pill-classic" : "pill-original"}`}>{s.tag === "classic" ? "Classic Tale" : "Original"}</span>
-            <span className="pill-tag pill-age">{AGE_MAP[s.age].label}</span>
-            <span className="pill-tag pill-cat" style={{ background: cat.color }}>{cat.emoji} {cat.label}</span>
+            <span className="pill-tag pill-age">{t(AGE_MAP[s.age].label)}</span>
+            <span className="pill-tag pill-cat" style={{ background: cat.color }}>{cat.emoji} {t(cat.label)}</span>
           </div>
           <h1 className="detail-title serif">{s.title}</h1>
           <p className="detail-blurb">{s.blurb}</p>
-          {s.category === "scary" && <p className="spooky-note">👻 Mild spooky story</p>}
+          {s.category === "scary" && <p className="spooky-note">👻 {t("Mild spooky")}</p>}
           <div className="detail-stats">
-            <div><b>{s.minutes} min</b>read time</div>
-            <div><b>{s.rating} ★</b>rating</div>
-            <div><b>{s.difficulty === "Easy" ? "Just starting" : s.difficulty === "Growing" ? "Building skills" : "Ready for a challenge"}</b>reading level</div>
-            <div><b>{CHAR_MAP[s.character].emoji} {CHAR_MAP[s.character].label}</b>features</div>
+            <div><b>{s.minutes} min</b>{t("read time")}</div>
+            <div><b>{s.rating} ★</b>{t("rating")}</div>
+            <div><b>{t(s.difficulty === "Easy" ? "Just starting" : s.difficulty === "Growing" ? "Building skills" : "Ready for a challenge")}</b>{t("reading level")}</div>
+            <div><b>{CHAR_MAP[s.character].emoji} {t(CHAR_MAP[s.character].label)}</b>{t("features")}</div>
           </div>
           <div className="detail-actions">
-            <button className="btn-gold" onClick={() => openReader(s.id)}>📖 Read Now</button>
-            <button className="btn-ghost" onClick={() => openAudio(s.id)}>🔊 Listen</button>
+            <button className="btn-gold" disabled={translationLoading} onClick={() => openReader(s.id)}>📖 {t("Read Now")}</button>
+            <button className="btn-ghost" disabled={translationLoading} onClick={() => openAudio(s.id)}>🔊 {t("Listen")}</button>
             <button className={`chip ${isFav ? "active" : ""}`} onClick={() => toggleFavorite(s.id)}>{isFav ? "♥ Favorited" : "♡ Add to Favorites"}</button>
           </div>
         </div>
@@ -796,28 +949,30 @@ export default function AppShell({
     return (
       <section>
         <div className="reader-wrap">
+          {translationLoading && <p className="translation-status" role="status">{t("Preparing this story in your chosen language…")}</p>}
           <div className="reader-topbar">
             <button className="back-btn" style={{ margin: 0 }} onClick={() => setView("detail")}>{BACK_ARROW} {s.title}</button>
             <div className="font-controls">
               <button aria-label="Smaller text" onClick={() => setFontScale((f) => Math.max(0.85, f - 0.1))}>A&minus;</button>
               <button aria-label="Larger text" onClick={() => setFontScale((f) => Math.min(1.4, f + 0.1))}>A+</button>
-              <button aria-label={pageSpeaking ? "Stop reading aloud" : "Read this page aloud"} onClick={() => togglePageSpeech(pages[idx].join(" "), s)}>{pageSpeaking ? "⏹" : "🔊"}</button>
+              <button disabled={translationLoading} aria-label={pageSpeaking ? "Stop reading aloud" : "Read this page aloud"} onClick={() => togglePageSpeech(pages[idx].join(" "), s)}>{pageSpeaking ? "⏹" : "🔊"}</button>
             </div>
           </div>
           {typeof window !== "undefined" && "speechSynthesis" in window ? (
             <div className="voice-settings reader-voice-settings" aria-label="Read-aloud settings">
-              {availableVoices.length > 0 && <label>Voice
+              {availableVoices.some((voice) => voice.lang?.toLowerCase().startsWith(language)) && <label>{t("Voice")}
                 <select value={selectedVoiceURI} onChange={(event) => setSelectedVoiceURI(event.target.value)}>
-                  <option value="">Default voice</option>
-                  {availableVoices.map((voice) => <option key={voice.voiceURI} value={voice.voiceURI}>{voice.name} ({voice.lang})</option>)}
+                  <option value="">{t("Default voice")}</option>
+                  {availableVoices.filter((voice) => voice.lang?.toLowerCase().startsWith(language)).map((voice) => <option key={voice.voiceURI} value={voice.voiceURI}>{voice.name} ({voice.lang})</option>)}
                 </select>
               </label>}
-              <label>Speed
+              {availableVoices.length > 0 && !availableVoices.some((voice) => voice.lang?.toLowerCase().startsWith(language)) && <span className="voice-hint">{t("No voice for this language is installed on this device.")}</span>}
+              <label>{t("Speed")}
                 <select value={speechRate} onChange={(event) => setSpeechRate(Number(event.target.value))}>
-                  <option value={0.75}>Slow</option><option value={0.9}>Gentle</option><option value={1}>Normal</option><option value={1.15}>Quick</option>
+                  <option value={0.75}>{t("Slow")}</option><option value={0.9}>{t("Gentle")}</option><option value={1}>{t("Normal")}</option><option value={1.15}>{t("Quick")}</option>
                 </select>
               </label>
-              <button className="btn-ghost voice-preview" onClick={previewVoice}>▶ Try this voice</button>
+              <button className="btn-ghost voice-preview" onClick={previewVoice}>▶ {t("Try this voice")}</button>
             </div>
           ) : <p className="muted-note">Read-aloud isn't supported in this browser.</p>}
           <div className="reader-progress"><i style={{ width: `${pct}%` }} /></div>
@@ -831,10 +986,11 @@ export default function AppShell({
             </div>
           </div>
           <div className="page-nav">
-            <button className="btn-ghost" disabled={idx === 0} onClick={() => goTo(idx - 1)}>&larr; Previous</button>
-            <span className="page-counter">Page {idx + 1} of {pages.length}</span>
+            <button className="btn-ghost" disabled={idx === 0 || translationLoading} onClick={() => goTo(idx - 1)}>&larr; {t("Previous")}</button>
+            <span className="page-counter">{t("Page")} {idx + 1} {t("of")} {pages.length}</span>
             <button
               className="btn-gold"
+              disabled={translationLoading}
               onClick={() => {
                 if (idx !== pages.length - 1) return goTo(idx + 1);
                 goTo(idx, true);
@@ -843,7 +999,7 @@ export default function AppShell({
                 setView(QUIZZES[s.id] ? "quiz" : "detail");
               }}
             >
-              {idx === pages.length - 1 ? (QUIZZES[s.id] ? "Finish & Quiz 🎉" : "Finish Story 🎉") : "Next →"}
+              {idx === pages.length - 1 ? (QUIZZES[s.id] ? t("Finish & Quiz 🎉") : t("Finish Story 🎉")) : t("Next →")}
             </button>
           </div>
         </div>
@@ -864,36 +1020,38 @@ export default function AppShell({
       <section>
         <div className="audio-wrap">
           <button className="back-btn" style={{ justifyContent: "center" }} onClick={() => { stopAudio(); setView("detail"); }}>{BACK_ARROW} Back</button>
+          {translationLoading && <p className="translation-status" role="status">{t("Preparing this story in your chosen language…")}</p>}
           <div className="audio-cover" style={{ background: `linear-gradient(155deg, ${s.accent}, color-mix(in srgb, ${s.accent} 45%, #140b28))` }}>
             <span dangerouslySetInnerHTML={{ __html: renderArt(s) }} />
             <span className="cover-badge">{cat.emoji}</span>
           </div>
           <h2 className="audio-title serif">{s.title}</h2>
-          <div className="muted-note">{supported ? "Listen along, sentence by sentence" : "Read-aloud isn't supported in this browser — try Read Now instead."}</div>
+          <div className="muted-note">{supported ? t("Listen along, sentence by sentence") : "Read-aloud isn't supported in this browser — try Read Now instead."}</div>
           {supported && (
             <div className="voice-settings" aria-label="Listening settings">
-              {availableVoices.length > 0 && <label>Voice
+              {availableVoices.some((voice) => voice.lang?.toLowerCase().startsWith(language)) && <label>{t("Voice")}
                 <select value={selectedVoiceURI} onChange={(event) => setSelectedVoiceURI(event.target.value)}>
-                  <option value="">Default voice</option>
-                  {availableVoices.map((voice) => <option key={voice.voiceURI} value={voice.voiceURI}>{voice.name} ({voice.lang})</option>)}
+                  <option value="">{t("Default voice")}</option>
+                  {availableVoices.filter((voice) => voice.lang?.toLowerCase().startsWith(language)).map((voice) => <option key={voice.voiceURI} value={voice.voiceURI}>{voice.name} ({voice.lang})</option>)}
                 </select>
               </label>}
-              <label>Speed
+              {availableVoices.length > 0 && !availableVoices.some((voice) => voice.lang?.toLowerCase().startsWith(language)) && <span className="voice-hint">{t("No voice for this language is installed on this device.")}</span>}
+              <label>{t("Speed")}
                 <select value={speechRate} onChange={(event) => setSpeechRate(Number(event.target.value))}>
-                  <option value={0.75}>Slow</option><option value={0.9}>Gentle</option><option value={1}>Normal</option><option value={1.15}>Quick</option>
+                  <option value={0.75}>{t("Slow")}</option><option value={0.9}>{t("Gentle")}</option><option value={1}>{t("Normal")}</option><option value={1.15}>{t("Quick")}</option>
                 </select>
               </label>
-              <button className="btn-ghost voice-preview" onClick={previewVoice}>▶ Try this voice</button>
+              <button className="btn-ghost voice-preview" onClick={previewVoice}>▶ {t("Try this voice")}</button>
               <span className="voice-hint">Choose what sounds best to you.</span>
             </div>
           )}
           <div className="audio-progress"><i style={{ width: `${pct}%` }} /></div>
           <div className="audio-controls">
-            <button className="audio-btn" aria-label="Previous" onClick={() => audioStep(-1, sentences, s)}>
+            <button className="audio-btn" aria-label="Previous" disabled={translationLoading} onClick={() => audioStep(-1, sentences, s)}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M19 20L9 12l10-8v16zM5 19V5" /></svg>
             </button>
-            <button className="audio-btn audio-play" aria-label="Play or pause" onClick={() => toggleAudioPlay(sentences, s)}>{audioPlaying ? PAUSE_SVG : PLAY_SVG}</button>
-            <button className="audio-btn" aria-label="Next" onClick={() => audioStep(1, sentences, s)}>
+            <button className="audio-btn audio-play" aria-label="Play or pause" disabled={translationLoading} onClick={() => toggleAudioPlay(sentences, s)}>{audioPlaying ? PAUSE_SVG : PLAY_SVG}</button>
+            <button className="audio-btn" aria-label="Next" disabled={translationLoading} onClick={() => audioStep(1, sentences, s)}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 4l10 8-10 8V4zM19 5v14" /></svg>
             </button>
           </div>
@@ -929,6 +1087,7 @@ export default function AppShell({
                 <button className={`toggle ${allowScary ? "on" : ""}`} onClick={() => updateAllowScary(!allowScary)} aria-label="Toggle scary category" />
               </div>
               <p className="muted-note">Turning this off hides the 👻 Scary category everywhere on the site for this account.</p>
+              <p className="muted-note">French, Hindi, and Dutch story translations are machine-generated by Microsoft Azure Translator. The story text is sent to Microsoft when translation is requested.</p>
             </div>
             <div className="parents-card">
               <h3>Daily time limit</h3>
@@ -1012,7 +1171,7 @@ export default function AppShell({
   function QuizView() {
     if (!currentStory) return null;
     const s = currentStory;
-    const quiz = QUIZZES[s.id];
+    const quiz = translatedStories[language]?.[s.id]?.quiz || QUIZZES[s.id];
     if (!quiz) return DetailView();
     const answered = quizSelected !== null;
     const correct = quizSelected === quiz.answer;
