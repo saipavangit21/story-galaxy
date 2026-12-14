@@ -56,32 +56,8 @@ function splitSentences(text: string): string[] {
 
 const SENTENCE_PAUSE_MS = 650;
 
-type VoiceProfile = { pitch: number; rate: number; genderHint: "female" | "male" | "any" };
-
-const CHARACTER_VOICE_PROFILE: Record<string, VoiceProfile> = {
-  animals: { pitch: 1.65, rate: 0.96, genderHint: "female" },
-  witches: { pitch: 1.4, rate: 0.9, genderHint: "female" },
-  sea: { pitch: 1.4, rate: 0.9, genderHint: "female" },
-  royalty: { pitch: 1.5, rate: 0.92, genderHint: "female" },
-  heroes: { pitch: 1.45, rate: 0.94, genderHint: "female" },
-};
-
-const CATEGORY_VOICE_PROFILE: Record<string, VoiceProfile> = {
-  bedtime: { pitch: 1.55, rate: 0.72, genderHint: "female" },
-  adventure: { pitch: 1.45, rate: 0.94, genderHint: "female" },
-  magical: { pitch: 1.55, rate: 0.9, genderHint: "female" },
-  scary: { pitch: 1.35, rate: 0.88, genderHint: "female" },
-  mystery: { pitch: 1.4, rate: 0.9, genderHint: "female" },
-  fairytale: { pitch: 1.5, rate: 0.9, genderHint: "female" },
-};
-
-function getVoiceProfile(story: Story): VoiceProfile {
-  if (story.category === "bedtime") return CATEGORY_VOICE_PROFILE.bedtime;
-  return CHARACTER_VOICE_PROFILE[story.character] || CATEGORY_VOICE_PROFILE[story.category] || { pitch: 1.45, rate: 0.92, genderHint: "female" };
-}
-
 function getSentencePauseMs(story: Story): number {
-  return story.category === "bedtime" ? 900 : SENTENCE_PAUSE_MS;
+  return story.category === "bedtime" ? 700 : SENTENCE_PAUSE_MS;
 }
 
 const DAILY_LIMIT_KEY = "sg_daily_limit_minutes";
@@ -94,22 +70,11 @@ function todayKey(): string {
   return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 }
 
-function hashToIndex(text: string, mod: number): number {
-  let h = 0;
-  for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) >>> 0;
-  return mod > 0 ? h % mod : 0;
-}
-
-function pickVoiceForStory(story: Story, voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | undefined {
+function pickDefaultVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | undefined {
   if (!voices.length) return undefined;
   const english = voices.filter((v) => v.lang?.toLowerCase().startsWith("en"));
   const pool = english.length ? english : voices;
-  const { genderHint } = getVoiceProfile(story);
-  if (genderHint !== "any") {
-    const match = pool.find((v) => v.name.toLowerCase().includes(genderHint));
-    if (match) return match;
-  }
-  return pool[hashToIndex(story.character + story.id, pool.length)];
+  return pool.find((voice) => voice.default) || pool.find((voice) => voice.localService) || pool[0];
 }
 
 type GameSymbol = { id: string; emoji: string; label: string };
@@ -232,6 +197,10 @@ export default function AppShell({
   const [audioIndex, setAudioIndex] = useState(0);
   const [audioPlaying, setAudioPlaying] = useState(false);
   const [pageSpeaking, setPageSpeaking] = useState(false);
+  const [availableVoices, setAvailableVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [selectedVoiceURI, setSelectedVoiceURI] = useState("");
+  const [speechRate, setSpeechRate] = useState(0.9);
+  const [storyFinishedId, setStoryFinishedId] = useState<string | null>(null);
   const [quizSelected, setQuizSelected] = useState<number | null>(null);
   const audioStoryRef = useRef<string | null>(null);
   const audioPlayingRef = useRef(false);
@@ -245,7 +214,9 @@ export default function AppShell({
   useEffect(() => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
     function loadVoices() {
-      voicesRef.current = window.speechSynthesis.getVoices();
+      const voices = window.speechSynthesis.getVoices();
+      voicesRef.current = voices;
+      setAvailableVoices(voices);
     }
     loadVoices();
     window.speechSynthesis.addEventListener("voiceschanged", loadVoices);
@@ -273,7 +244,7 @@ export default function AppShell({
       });
     }, USAGE_TICK_MS);
     return () => clearInterval(interval);
-  }, []);
+  }, [speechRate, selectedVoiceURI]);
 
   function setDailyLimit(minutes: number | null) {
     setDailyLimitRaw(minutes);
@@ -341,20 +312,23 @@ export default function AppShell({
     setView("library");
   }
 
-  function pickForMe() {
-    const pool = visibleStories.filter((s) => {
-      if (lib.age !== "all" && s.age !== lib.age) return false;
-      if (lib.category !== "all" && s.category !== lib.category) return false;
-      return true;
-    });
-    const source = pool.length ? pool : visibleStories;
-    const pick = source[Math.floor(Math.random() * source.length)];
-    openDetail(pick.id);
-  }
-
   function openDetail(id: string) {
     setCurrentStoryId(id);
     setView("detail");
+  }
+
+  function previewVoice() {
+    if (!("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const preview = new SpeechSynthesisUtterance("Hello! I am ready to read you a story. Let’s begin!");
+    configureUtterance(preview);
+    window.speechSynthesis.speak(preview);
+  }
+
+  function pickStory(listen = false) {
+    const story = visibleStories[Math.floor(Math.random() * visibleStories.length)];
+    if (listen) openAudio(story.id);
+    else openDetail(story.id);
   }
 
   function paginate(story: Story): string[][] {
@@ -375,11 +349,10 @@ export default function AppShell({
     setView("reader");
   }
 
-  function configureUtterance(utter: SpeechSynthesisUtterance, story: Story) {
-    const profile = getVoiceProfile(story);
-    utter.pitch = profile.pitch;
-    utter.rate = profile.rate;
-    const voice = pickVoiceForStory(story, voicesRef.current);
+  function configureUtterance(utter: SpeechSynthesisUtterance) {
+    utter.pitch = 1;
+    utter.rate = speechRate;
+    const voice = voicesRef.current.find((item) => item.voiceURI === selectedVoiceURI) || pickDefaultVoice(voicesRef.current);
     if (voice) utter.voice = voice;
   }
 
@@ -398,7 +371,7 @@ export default function AppShell({
         return;
       }
       const utter = new SpeechSynthesisUtterance(sentences[i]);
-      configureUtterance(utter, story);
+      configureUtterance(utter);
       utter.onend = () => {
         if (token !== speakTokenRef.current) return;
         i += 1;
@@ -432,7 +405,7 @@ export default function AppShell({
     if (audioTimerRef.current) clearTimeout(audioTimerRef.current);
     const token = speakTokenRef.current;
     const utter = new SpeechSynthesisUtterance(sentences[audioIndexRef.current]);
-    configureUtterance(utter, story);
+    configureUtterance(utter);
     utter.onend = () => {
       if (!audioPlayingRef.current || token !== speakTokenRef.current) return;
       if (audioIndexRef.current < sentences.length - 1) {
@@ -448,7 +421,7 @@ export default function AppShell({
       }
     };
     window.speechSynthesis.speak(utter);
-  }, []);
+  }, [speechRate, selectedVoiceURI]);
 
   function openAudio(id: string) {
     setCurrentStoryId(id);
@@ -539,9 +512,11 @@ export default function AppShell({
             {story.tag === "classic" ? "Classic Tale" : "Original"}
           </span>
           <span className="pill-tag pill-age">{AGE_MAP[story.age].label}</span>
+          {story.category === "scary" && <span className="pill-tag pill-spooky">👻 Mild spooky</span>}
         </div>
         <div className="book-title">{story.title}</div>
         <div className="book-blurb">{story.blurb}</div>
+        <div className="book-level">{story.difficulty === "Easy" ? "Just starting" : story.difficulty === "Growing" ? "Building skills" : "Ready for a challenge"}</div>
         <div className="book-meta">
           <span className="rating">{STAR_ICON} {story.rating}</span>
           <span>{story.minutes} min</span>
@@ -627,8 +602,9 @@ export default function AppShell({
             <h1>{isNewUser ? `Welcome, ${userName}` : `Welcome back, ${userName}`}</h1>
             <p className="lede">A digital library of classic, curated stories for children ages 4&ndash;13 &mdash; ready to read or listen to, one shelf at a time.</p>
             <div className="hero-actions">
-              <button className="btn-gold" onClick={() => enterLibrary({})}>Start Reading</button>
-              <button className="btn-ghost" onClick={pickForMe}>🎲 Pick a Story for Me</button>
+              <button className="btn-gold" onClick={() => enterLibrary({})}>📖 Read a Story</button>
+              <button className="btn-ghost" onClick={() => pickStory(true)}>🔊 Listen to a Story</button>
+              <button className="btn-ghost" onClick={() => pickStory()}>🎲 Pick for Me</button>
             </div>
           </div>
         </div>
@@ -777,6 +753,7 @@ export default function AppShell({
             <span dangerouslySetInnerHTML={{ __html: renderArt(s) }} />
             <span className="cover-badge">{cat.emoji}</span>
           </div>
+          {storyFinishedId === s.id && <div className="finish-note" role="status">🎉 Story complete! Great reading, {userName}!</div>}
           <div className="detail-tags">
             <span className={`pill-tag ${s.tag === "classic" ? "pill-classic" : "pill-original"}`}>{s.tag === "classic" ? "Classic Tale" : "Original"}</span>
             <span className="pill-tag pill-age">{AGE_MAP[s.age].label}</span>
@@ -784,10 +761,11 @@ export default function AppShell({
           </div>
           <h1 className="detail-title serif">{s.title}</h1>
           <p className="detail-blurb">{s.blurb}</p>
+          {s.category === "scary" && <p className="spooky-note">👻 Mild spooky story</p>}
           <div className="detail-stats">
             <div><b>{s.minutes} min</b>read time</div>
             <div><b>{s.rating} ★</b>rating</div>
-            <div><b>{s.difficulty}</b>difficulty</div>
+            <div><b>{s.difficulty === "Easy" ? "Just starting" : s.difficulty === "Growing" ? "Building skills" : "Ready for a challenge"}</b>reading level</div>
             <div><b>{CHAR_MAP[s.character].emoji} {CHAR_MAP[s.character].label}</b>features</div>
           </div>
           <div className="detail-actions">
@@ -826,33 +804,31 @@ export default function AppShell({
               <button aria-label={pageSpeaking ? "Stop reading aloud" : "Read this page aloud"} onClick={() => togglePageSpeech(pages[idx].join(" "), s)}>{pageSpeaking ? "⏹" : "🔊"}</button>
             </div>
           </div>
+          {typeof window !== "undefined" && "speechSynthesis" in window ? (
+            <div className="voice-settings reader-voice-settings" aria-label="Read-aloud settings">
+              {availableVoices.length > 0 && <label>Voice
+                <select value={selectedVoiceURI} onChange={(event) => setSelectedVoiceURI(event.target.value)}>
+                  <option value="">Default voice</option>
+                  {availableVoices.map((voice) => <option key={voice.voiceURI} value={voice.voiceURI}>{voice.name} ({voice.lang})</option>)}
+                </select>
+              </label>}
+              <label>Speed
+                <select value={speechRate} onChange={(event) => setSpeechRate(Number(event.target.value))}>
+                  <option value={0.75}>Slow</option><option value={0.9}>Gentle</option><option value={1}>Normal</option><option value={1.15}>Quick</option>
+                </select>
+              </label>
+              <button className="btn-ghost voice-preview" onClick={previewVoice}>▶ Try this voice</button>
+            </div>
+          ) : <p className="muted-note">Read-aloud isn't supported in this browser.</p>}
           <div className="reader-progress"><i style={{ width: `${pct}%` }} /></div>
           <div className="book-page">
-            <div className="reader-pics">
-              <div className="reader-cover-card">
-                <div className="reader-cover" style={{ background: `linear-gradient(155deg, ${s.accent}, color-mix(in srgb, ${s.accent} 45%, #140b28))` }}>
-                  <span dangerouslySetInnerHTML={{ __html: renderArt(s) }} />
-                  <span className="cover-badge">{cat.emoji}</span>
-                </div>
-                <p className="pic-caption">{pages[idx][0]}</p>
-              </div>
-              {pages[idx][1] && (
-                <div className="reader-cover-card">
-                  <div
-                    className="reader-cover reader-cover-photo"
-                    style={{ backgroundImage: `linear-gradient(180deg, color-mix(in srgb, ${s.accent} 30%, transparent) 0%, rgba(10,8,20,0.4) 60%, rgba(10,8,20,0.75) 100%), url(${cat.image})` }}
-                  >
-                    <span className="cover-badge">{cat.emoji}</span>
-                  </div>
-                  <p className="pic-caption">{pages[idx][1]}</p>
-                </div>
-              )}
+            <div className="reader-story-art" style={{ background: `linear-gradient(155deg, ${s.accent}, color-mix(in srgb, ${s.accent} 45%, #140b28))` }} role="img" aria-label={`Illustration for ${s.title}`}>
+              <span dangerouslySetInnerHTML={{ __html: renderArt(s) }} />
+              <span className="cover-badge">{cat.emoji}</span>
             </div>
-            {pages[idx].length > 2 && (
-              <div className="story-text" style={{ ["--font-scale" as any]: fontScale }}>
-                {pages[idx].slice(2).map((p, i) => <p key={i}>{p}</p>)}
-              </div>
-            )}
+            <div className="story-text" style={{ ["--font-scale" as any]: fontScale }}>
+              {pages[idx].map((paragraph, i) => <p key={i}>{paragraph}</p>)}
+            </div>
           </div>
           <div className="page-nav">
             <button className="btn-ghost" disabled={idx === 0} onClick={() => goTo(idx - 1)}>&larr; Previous</button>
@@ -862,11 +838,12 @@ export default function AppShell({
               onClick={() => {
                 if (idx !== pages.length - 1) return goTo(idx + 1);
                 goTo(idx, true);
+                setStoryFinishedId(s.id);
                 setQuizSelected(null);
                 setView(QUIZZES[s.id] ? "quiz" : "detail");
               }}
             >
-              {idx === pages.length - 1 ? (QUIZZES[s.id] ? "Finish & Quiz" : "Finish") : "Next →"}
+              {idx === pages.length - 1 ? (QUIZZES[s.id] ? "Finish & Quiz 🎉" : "Finish Story 🎉") : "Next →"}
             </button>
           </div>
         </div>
@@ -893,6 +870,23 @@ export default function AppShell({
           </div>
           <h2 className="audio-title serif">{s.title}</h2>
           <div className="muted-note">{supported ? "Listen along, sentence by sentence" : "Read-aloud isn't supported in this browser — try Read Now instead."}</div>
+          {supported && (
+            <div className="voice-settings" aria-label="Listening settings">
+              {availableVoices.length > 0 && <label>Voice
+                <select value={selectedVoiceURI} onChange={(event) => setSelectedVoiceURI(event.target.value)}>
+                  <option value="">Default voice</option>
+                  {availableVoices.map((voice) => <option key={voice.voiceURI} value={voice.voiceURI}>{voice.name} ({voice.lang})</option>)}
+                </select>
+              </label>}
+              <label>Speed
+                <select value={speechRate} onChange={(event) => setSpeechRate(Number(event.target.value))}>
+                  <option value={0.75}>Slow</option><option value={0.9}>Gentle</option><option value={1}>Normal</option><option value={1.15}>Quick</option>
+                </select>
+              </label>
+              <button className="btn-ghost voice-preview" onClick={previewVoice}>▶ Try this voice</button>
+              <span className="voice-hint">Choose what sounds best to you.</span>
+            </div>
+          )}
           <div className="audio-progress"><i style={{ width: `${pct}%` }} /></div>
           <div className="audio-controls">
             <button className="audio-btn" aria-label="Previous" onClick={() => audioStep(-1, sentences, s)}>
